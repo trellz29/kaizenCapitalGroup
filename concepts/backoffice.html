@@ -1,0 +1,355 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>KCG Back Office</title>
+<style>
+/* Layout: fixed left rail + top bar, main panel swaps between 4 pillar views. Dark-committed institutional product. */
+:root{
+  --bg:#02040a; --panel:#060c1a; --panel2:#0a1120; --line:rgba(120,150,190,0.14);
+  --fg:#eaf0f7; --muted:rgba(190,205,225,0.55); --faint:rgba(190,205,225,0.32);
+  --steel:#6491c3; --steel-soft:rgba(100,145,195,0.18); --green:#00E87A; --green-soft:rgba(0,232,122,0.12);
+  --red:#F84F4F; --gold:#E8B04F; --amber:#E8B04F;
+  --r:14px; --maxw:1180px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-0.02em;text-wrap:balance}
+a{color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.eyebrow{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+.pill-green{background:var(--green-soft);color:var(--green)}
+.pill-steel{background:var(--steel-soft);color:var(--steel)}
+.pill-red{background:rgba(248,79,79,.12);color:var(--red)}
+.pill-gold{background:rgba(232,176,79,.12);color:var(--gold)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+
+/* shell */
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.rail{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#0e1a2e,#060c1a);border:1px solid var(--line);display:grid;place-items:center;font-family:"Space Grotesk";font-weight:700;font-size:13px;color:var(--steel)}
+.brand b{font-family:"Space Grotesk";font-size:14px;letter-spacing:.02em}
+.brand span{display:block;font-size:10px;color:var(--faint);letter-spacing:.14em;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);padding:6px 10px 4px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;font-size:13.5px;font-weight:500;padding:9px 11px;border-radius:10px;cursor:pointer;transition:.15s}
+.nav button .ic{width:17px;text-align:center;opacity:.85}
+.nav button:hover{background:var(--panel2);color:var(--fg)}
+.nav button.on{background:var(--steel-soft);color:var(--fg)}
+.nav button.on .ic{color:var(--steel);opacity:1}
+.rail-foot{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}
+.rail-foot .who{display:flex;align-items:center;gap:9px}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#15345a,#0a1a30);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--steel)}
+.rail-foot small{color:var(--faint);font-size:10.5px}
+
+/* topbar + main */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:rgba(6,12,26,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px max(20px,env(safe-area-inset-right,0px)) 14px max(20px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:14px}
+.topbar h1{font-size:18px}
+.topbar .sub{color:var(--muted);font-size:12px;margin-top:1px}
+.topbar .spacer{flex:1}
+.ghost-btn{border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer}
+.ghost-btn:hover{border-color:var(--steel)}
+.cta-btn{border:0;background:var(--green);color:#042012;font:inherit;font-size:12.5px;font-weight:800;padding:8px 15px;border-radius:10px;cursor:pointer}
+.wrap{padding:22px max(20px,env(safe-area-inset-right,0px)) 60px max(20px,env(safe-area-inset-left,0px));max-width:var(--maxw);width:100%}
+.view{display:none;animation:fade .3s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* generic cards + grid */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card.pad0{padding:0;overflow:hidden}
+.grid{display:grid;gap:14px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:30px 0 14px}
+.sec-head:first-child{margin-top:4px}
+.sec-head h2{font-size:16px}
+.sec-head p{color:var(--muted);font-size:12.5px;margin:3px 0 0}
+
+/* stat tiles */
+.stats{grid-template-columns:repeat(4,1fr)}
+.stat .eyebrow{margin-bottom:9px}
+.stat .big{font-family:"Space Grotesk";font-size:27px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.stat .meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.up{color:var(--green)} .down{color:var(--red)}
+
+/* signals */
+.sig-row{display:grid;grid-template-columns:1.3fr .8fr .9fr .9fr .9fr .7fr auto;gap:10px;align-items:center;padding:13px 16px;border-top:1px solid var(--line);font-size:12.5px}
+.sig-row.head{border-top:0;color:var(--faint);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:12px 16px}
+.sig-asset{display:flex;align-items:center;gap:9px;font-weight:700;font-family:"Space Grotesk"}
+.sig-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--panel2);border:1px solid var(--line)}
+.dir{font-weight:800;font-size:11px;letter-spacing:.05em}
+.dir.buy{color:var(--green)} .dir.sell{color:var(--red)}
+.price{font-variant-numeric:tabular-nums;color:var(--fg)}
+.price small{color:var(--faint);display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.result.win{color:var(--green);font-weight:700}
+.result.open{color:var(--steel);font-weight:700}
+
+/* education */
+.courses{grid-template-columns:repeat(3,1fr)}
+.course{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.course .thumb{height:92px;background:linear-gradient(135deg,#0d1b30,#071020);border-bottom:1px solid var(--line);position:relative;display:grid;place-items:center}
+.course .thumb .glyph{font-family:"Space Grotesk";font-size:30px;font-weight:700;color:var(--steel);opacity:.5}
+.course .body{padding:14px;display:flex;flex-direction:column;gap:9px;flex:1}
+.course h4{font-size:13.5px}
+.course .desc{font-size:11.5px;color:var(--muted);flex:1}
+.course .meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--faint)}
+.bar{height:5px;border-radius:999px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:999px}
+
+/* academy */
+.tiers{grid-template-columns:repeat(3,1fr)}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:14px;position:relative}
+.tier.feat{border-color:rgba(100,145,195,.5);background:linear-gradient(180deg,rgba(100,145,195,.07),var(--panel))}
+.tier .flag{position:absolute;top:-10px;left:20px}
+.tier h3{font-size:16px}
+.tier .price{font-family:"Space Grotesk";font-size:26px;font-weight:700;letter-spacing:-.03em}
+.tier .price span{font-size:12px;color:var(--faint);font-weight:500;font-family:Inter}
+.tier ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1}
+.tier li{font-size:12px;color:var(--muted);display:flex;gap:9px;line-height:1.4}
+.tier li::before{content:"";width:15px;height:15px;flex:none;margin-top:1px;border-radius:50%;background:var(--green-soft);background-image:radial-gradient(circle,var(--green) 3px,transparent 3.5px)}
+.tier .pick{border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-weight:700;font-size:12.5px;padding:10px;border-radius:10px;cursor:pointer}
+.tier.feat .pick{background:var(--green);color:#042012;border:0}
+
+.mentors{grid-template-columns:repeat(3,1fr)}
+.mentor{display:flex;gap:13px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.mentor .mav{width:46px;height:46px;border-radius:12px;flex:none;background:linear-gradient(145deg,#15345a,#0a1a30);display:grid;place-items:center;font-family:"Space Grotesk";font-weight:700;color:var(--steel);font-size:16px}
+.mentor h4{font-size:13.5px}
+.mentor p{font-size:11px;color:var(--muted);margin:2px 0 0}
+.mentor .tags{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);padding:2px 7px;border-radius:6px}
+
+/* roadmap */
+.road{position:relative;padding-left:26px}
+.road::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.phase{position:relative;padding:12px 0}
+.phase::before{content:"";position:absolute;left:-22px;top:17px;width:11px;height:11px;border-radius:50%;background:var(--panel);border:2px solid var(--steel)}
+.phase.done::before{background:var(--green);border-color:var(--green)}
+.phase h4{font-size:13.5px;display:flex;align-items:center;gap:9px}
+.phase p{font-size:12px;color:var(--muted);margin:4px 0 0}
+
+/* schedule */
+.sched{display:flex;flex-direction:column}
+.slot{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.slot:first-child{border-top:0}
+.slot .when{font-family:"Space Grotesk";font-size:12.5px;font-weight:700}
+.slot .when small{display:block;color:var(--faint);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+.slot h4{font-size:13px}
+.slot p{font-size:11.5px;color:var(--muted);margin:2px 0 0}
+
+.note{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.5}
+.two{grid-template-columns:1.5fr 1fr}
+.mobile-head{display:none}
+
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;gap:0;z-index:20;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line);justify-content:space-around;overflow-x:auto}
+  .brand,.nav-label,.rail-foot{display:none}
+  .nav{flex-direction:row;gap:2px;width:100%;justify-content:space-around}
+  .nav button{flex-direction:column;gap:3px;font-size:10px;padding:6px 4px;border-radius:9px;align-items:center;flex:1}
+  .nav button .ic{font-size:16px}
+  .main{padding-bottom:70px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .courses,.tiers,.mentors{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .sig-row{grid-template-columns:1fr auto;gap:5px 10px;position:relative}
+  .sig-row.head{display:none}
+  .sig-row .col-sl,.sig-row .col-tp,.sig-row .col-rr{display:none}
+  .mobile-head{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:14px 16px 0;font-weight:600}
+}
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">KCG</div>
+      <div><b>Kaizen Capital</b><span>Back Office</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Workspace</div>
+      <button class="on" data-v="overview"><span class="ic">◇</span> Overview</button>
+      <button data-v="signals"><span class="ic">⚡</span> Signals</button>
+      <button data-v="education"><span class="ic">▤</span> Education</button>
+      <button data-v="academy"><span class="ic">◆</span> Mentorship Academy</button>
+      <div class="nav-label">Account</div>
+      <button data-v="overview"><span class="ic">▦</span> My Funds</button>
+      <button data-v="academy"><span class="ic">⟡</span> Membership</button>
+    </nav>
+    <div class="rail-foot">
+      <div class="who">
+        <div class="av">T</div>
+        <div><div style="font-size:12.5px;font-weight:700">Trellz P.</div><small>Inner Circle · Active</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="vt">Overview</h1>
+        <div class="sub" id="vs">Your capital, signals and learning in one place</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="ghost-btn">Telegram</button>
+      <button class="cta-btn">Book a Call</button>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="view on wrap" id="overview">
+      <div class="grid stats">
+        <div class="card stat"><div class="eyebrow">Allocated Capital</div><div class="big tnum">$48,500</div><div class="meta"><span class="up">▲ 11.2%</span> this month</div></div>
+        <div class="card stat"><div class="eyebrow">Signals Win Rate</div><div class="big tnum">78.4%</div><div class="meta">214 calls · last 90 days</div></div>
+        <div class="card stat"><div class="eyebrow">Courses In Progress</div><div class="big tnum">3<span style="font-size:15px;color:var(--faint)"> / 6</span></div><div class="meta">62% through The KCG Playbook</div></div>
+        <div class="card stat"><div class="eyebrow">Next Mentor Session</div><div class="big" style="font-size:19px">Thu 7:00<span style="font-size:13px;color:var(--faint)"> PM</span></div><div class="meta">Live cohort · Market Structure</div></div>
+      </div>
+
+      <div class="sec-head"><div><h2>Today across your desk</h2><p>Snapshot pulled from signals, funds and the academy</p></div></div>
+      <div class="grid two">
+        <div class="card pad0">
+          <div style="padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px"><span class="dot"></span><h3 style="font-size:14px">Latest signals</h3><span class="pill pill-green" style="margin-left:auto">3 open</span></div>
+          <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--gold)">Au</span>XAUUSD</div><div><span class="dir buy">BUY</span></div><div class="result open" style="text-align:right">OPEN · +34 pips</div></div>
+          <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--steel)">€</span>EURUSD</div><div><span class="dir sell">SELL</span></div><div class="result win" style="text-align:right">TP1 HIT · +41 pips</div></div>
+          <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--amber)">₿</span>BTCUSD</div><div><span class="dir buy">BUY</span></div><div class="result open" style="text-align:right">OPEN · running</div></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:12px">Continue learning</h3>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><b>The KCG Playbook</b><span class="tnum" style="color:var(--muted)">62%</span></div><div class="bar"><i style="width:62%"></i></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><b>Gold (XAU) Scalping System</b><span class="tnum" style="color:var(--muted)">40%</span></div><div class="bar"><i style="width:40%"></i></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><b>Risk &amp; Position Sizing</b><span class="tnum" style="color:var(--muted)">88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIGNALS -->
+    <section class="view wrap" id="signals">
+      <div class="grid stats">
+        <div class="card stat"><div class="eyebrow">Win Rate (90d)</div><div class="big tnum up">78.4%</div><div class="meta">168 wins · 46 losses</div></div>
+        <div class="card stat"><div class="eyebrow">Net Pips (MTD)</div><div class="big tnum up">+2,140</div><div class="meta">across XAU · FX · crypto</div></div>
+        <div class="card stat"><div class="eyebrow">Avg R:R</div><div class="big tnum">1 : 2.6</div><div class="meta">risk-managed entries</div></div>
+        <div class="card stat"><div class="eyebrow">Signals This Week</div><div class="big tnum">19</div><div class="meta"><span class="dot" style="display:inline-block;vertical-align:middle"></span> 3 currently open</div></div>
+      </div>
+
+      <div class="sec-head"><div><h2>Signal feed</h2><p>Every call with entry, stop, target and live result — mirrored to Telegram</p></div><span class="pill pill-steel">Live</span></div>
+      <div class="card pad0">
+        <div class="sig-row head"><div>Asset</div><div>Direction</div><div>Entry</div><div class="col-sl">Stop</div><div class="col-tp">Target</div><div class="col-rr">R:R</div><div style="text-align:right">Result</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--gold)">Au</span>XAUUSD</div><div><span class="dir buy">BUY</span></div><div class="price"><small>Entry</small>2,412.0</div><div class="price col-sl"><small>SL</small>2,406.5</div><div class="price col-tp"><small>TP</small>2,428.0</div><div class="col-rr tnum" style="color:var(--muted)">1:2.9</div><div class="result open" style="text-align:right">OPEN +34p</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--steel)">€</span>EURUSD</div><div><span class="dir sell">SELL</span></div><div class="price"><small>Entry</small>1.0865</div><div class="price col-sl"><small>SL</small>1.0888</div><div class="price col-tp"><small>TP</small>1.0820</div><div class="col-rr tnum" style="color:var(--muted)">1:2.0</div><div class="result win" style="text-align:right">TP1 +41p</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--amber)">₿</span>BTCUSD</div><div><span class="dir buy">BUY</span></div><div class="price"><small>Entry</small>90,600</div><div class="price col-sl"><small>SL</small>89,400</div><div class="price col-tp"><small>TP</small>94,000</div><div class="col-rr tnum" style="color:var(--muted)">1:2.8</div><div class="result open" style="text-align:right">OPEN run</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--gold)">Au</span>XAUUSD</div><div><span class="dir sell">SELL</span></div><div class="price"><small>Entry</small>2,398.0</div><div class="price col-sl"><small>SL</small>2,403.0</div><div class="price col-tp"><small>TP</small>2,385.0</div><div class="col-rr tnum" style="color:var(--muted)">1:2.6</div><div class="result win" style="text-align:right">TP +130p</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--steel)">£</span>GBPUSD</div><div><span class="dir buy">BUY</span></div><div class="price"><small>Entry</small>1.2710</div><div class="price col-sl"><small>SL</small>1.2688</div><div class="price col-tp"><small>TP</small>1.2760</div><div class="col-rr tnum" style="color:var(--muted)">1:2.3</div><div class="result win" style="text-align:right">TP +50p</div></div>
+        <div class="sig-row"><div class="sig-asset"><span class="sig-ic" style="color:var(--amber)">◆</span>US30</div><div><span class="dir buy">BUY</span></div><div class="price"><small>Entry</small>42,180</div><div class="price col-sl"><small>SL</small>42,020</div><div class="price col-tp"><small>TP</small>42,560</div><div class="col-rr tnum" style="color:var(--muted)">1:2.4</div><div class="result win" style="text-align:right">TP +380p</div></div>
+      </div>
+      <p class="note">Concept data shown. Signals would be pushed from the KCG desk → auto-posted to the Telegram channel and logged here with live P/L tracking per call.</p>
+    </section>
+
+    <!-- EDUCATION -->
+    <section class="view wrap" id="education">
+      <div class="sec-head"><div><h2>Course library</h2><p>Structured path from market foundations to the full KCG trading system</p></div></div>
+      <div class="grid courses">
+        <div class="course"><div class="thumb"><span class="glyph">01</span><span class="pill pill-steel" style="position:absolute;top:10px;left:10px">Beginner</span></div><div class="body"><h4>Foundations of Capital Markets</h4><p class="desc">How FX, gold and indices actually move, order types, sessions and the language of the desk.</p><div class="bar"><i style="width:100%"></i></div><div class="meta"><span>12 lessons</span><span class="pill pill-green">Complete</span></div></div></div>
+        <div class="course"><div class="thumb"><span class="glyph">02</span><span class="pill pill-steel" style="position:absolute;top:10px;left:10px">Core</span></div><div class="body"><h4>Risk &amp; Position Sizing</h4><p class="desc">The math that keeps you in the game — risk per trade, R multiples, drawdown control.</p><div class="bar"><i style="width:88%"></i></div><div class="meta"><span>9 lessons</span><span style="color:var(--muted)">88%</span></div></div></div>
+        <div class="course"><div class="thumb"><span class="glyph">03</span><span class="pill pill-gold" style="position:absolute;top:10px;left:10px">Signature</span></div><div class="body"><h4>Gold (XAU) Scalping System</h4><p class="desc">The intraday gold model behind the flagship fund — setups, triggers and session timing.</p><div class="bar"><i style="width:40%"></i></div><div class="meta"><span>14 lessons</span><span style="color:var(--muted)">40%</span></div></div></div>
+        <div class="course"><div class="thumb"><span class="glyph">04</span><span class="pill pill-steel" style="position:absolute;top:10px;left:10px">Core</span></div><div class="body"><h4>Reading Market Structure</h4><p class="desc">Break of structure, liquidity, supply &amp; demand — how to read a chart like the desk does.</p><div class="bar"><i style="width:0"></i></div><div class="meta"><span>11 lessons</span><span class="pill pill-steel">Start</span></div></div></div>
+        <div class="course"><div class="thumb"><span class="glyph">05</span><span class="pill pill-gold" style="position:absolute;top:10px;left:10px">Signature</span></div><div class="body"><h4>The KCG Playbook</h4><p class="desc">Every A+ setup the firm trades, written up with entry checklists and real examples.</p><div class="bar"><i style="width:62%"></i></div><div class="meta"><span>18 lessons</span><span style="color:var(--muted)">62%</span></div></div></div>
+        <div class="course"><div class="thumb"><span class="glyph">06</span><span class="pill pill-red" style="position:absolute;top:10px;left:10px">Advanced</span></div><div class="body"><h4>Prop Firm Mastery</h4><p class="desc">Pass funded challenges and scale — rules, psychology and the KCG challenge routine.</p><div class="bar"><i style="width:0"></i></div><div class="meta"><span>10 lessons · Locked</span><span class="pill pill-gold">Inner Circle</span></div></div></div>
+      </div>
+      <p class="note">Concept data shown. Each course would hold video lessons, downloadable resources and a short quiz, with progress synced to the member's profile and certificates on completion.</p>
+    </section>
+
+    <!-- ACADEMY -->
+    <section class="view wrap" id="academy">
+      <div class="sec-head"><div><h2>Mentorship Academy</h2><p>From self-paced apprentice to one-on-one with the KCG desk</p></div></div>
+      <div class="grid tiers">
+        <div class="tier">
+          <h3>Apprentice</h3>
+          <div class="price">$149<span>/mo</span></div>
+          <ul>
+            <li>Full course library access</li>
+            <li>Daily signals to Telegram</li>
+            <li>Weekly group Q&amp;A replay</li>
+            <li>Community channel</li>
+          </ul>
+          <button class="pick">Current entry tier</button>
+        </div>
+        <div class="tier feat">
+          <span class="flag"><span class="pill pill-steel">Most chosen</span></span>
+          <h3>Academy Cohort</h3>
+          <div class="price">$499<span>/mo</span></div>
+          <ul>
+            <li>Everything in Apprentice</li>
+            <li>Live weekly cohort sessions</li>
+            <li>Structured 12-week roadmap</li>
+            <li>Trade reviews on your charts</li>
+            <li>Priority signal breakdowns</li>
+          </ul>
+          <button class="pick">Upgrade to Cohort</button>
+        </div>
+        <div class="tier">
+          <span class="flag"><span class="pill pill-gold">Elite</span></span>
+          <h3>Inner Circle</h3>
+          <div class="price">$1,500<span>/mo</span></div>
+          <ul>
+            <li>1-on-1 mentor pairing</li>
+            <li>Private monthly strategy call</li>
+            <li>Capital allocation review</li>
+            <li>Prop-firm funding support</li>
+            <li>Direct desk access</li>
+          </ul>
+          <button class="pick">Apply for Inner Circle</button>
+        </div>
+      </div>
+
+      <div class="sec-head"><div><h2>Your mentors</h2><p>The people who run the desk and teach the system</p></div></div>
+      <div class="grid mentors">
+        <div class="mentor"><div class="mav">T</div><div><h4>Trellz P.</h4><p>Founder · Gold &amp; FX</p><div class="tags"><span class="tag">XAU</span><span class="tag">Macro</span></div></div></div>
+        <div class="mentor"><div class="mav">A</div><div><h4>The Alpha Desk</h4><p>Manual gold specialists</p><div class="tags"><span class="tag">Scalping</span><span class="tag">TMGM</span></div></div></div>
+        <div class="mentor"><div class="mav">K</div><div><h4>Kay</h4><p>COO · Member success</p><div class="tags"><span class="tag">Onboarding</span></div></div></div>
+      </div>
+
+      <div class="sec-head"><div><h2>Program &amp; schedule</h2></div></div>
+      <div class="grid two">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:14px">12-week roadmap</div>
+          <div class="road">
+            <div class="phase done"><h4>Phase 1 · Foundations <span class="pill pill-green">Done</span></h4><p>Markets, platforms, risk and the trader's mindset.</p></div>
+            <div class="phase done"><h4>Phase 2 · Structure <span class="pill pill-green">Done</span></h4><p>Reading price, liquidity and the KCG chart framework.</p></div>
+            <div class="phase"><h4>Phase 3 · The System <span class="pill pill-steel">In progress</span></h4><p>Gold scalping + the full playbook of A+ setups.</p></div>
+            <div class="phase"><h4>Phase 4 · Funded &amp; Scaling</h4><p>Prop challenges, allocation and trading live capital.</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:6px">This week · live</div>
+          <div class="sched">
+            <div class="slot"><div class="when">Thu<small>7:00 PM</small></div><div><h4>Market Structure Lab</h4><p>Cohort live session · Trellz</p></div><span class="pill pill-steel">Join</span></div>
+            <div class="slot"><div class="when">Fri<small>9:00 AM</small></div><div><h4>Gold Session Breakdown</h4><p>London open walkthrough</p></div><span class="pill pill-steel">Join</span></div>
+            <div class="slot"><div class="when">Sun<small>5:00 PM</small></div><div><h4>Weekly Game Plan</h4><p>Week-ahead signals &amp; levels</p></div><span class="pill pill-steel">RSVP</span></div>
+            <div class="slot"><div class="when">Mon<small>By appt</small></div><div><h4>1-on-1 Mentor Call</h4><p>Inner Circle only</p></div><span class="pill pill-gold">Book</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Concept only — tiers, pricing and schedule are placeholders to react to, not final numbers.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var titles={overview:["Overview","Your capital, signals and learning in one place"],
+    signals:["Signals","Live trade calls with full entry, stop and target"],
+    education:["Education","Structured courses from foundations to the KCG system"],
+    academy:["Mentorship Academy","Pick your path and book time with the desk"]};
+  var btns=document.querySelectorAll(".nav button"),views=document.querySelectorAll(".view");
+  function go(v){
+    if(!titles[v])return;
+    views.forEach(function(s){s.classList.toggle("on",s.id===v);});
+    btns.forEach(function(b){b.classList.toggle("on",b.dataset.v===v);});
+    document.getElementById("vt").textContent=titles[v][0];
+    document.getElementById("vs").textContent=titles[v][1];
+    document.querySelector(".main").scrollTo(0,0);window.scrollTo(0,0);
+    if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
+  }
+  btns.forEach(function(b){b.addEventListener("click",function(){go(b.dataset.v);});});
+  var h=location.hash.slice(1);go(titles[h]?h:"overview");
+})();
+</script>
