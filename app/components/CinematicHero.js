@@ -13,7 +13,7 @@ export default function CinematicHero() {
   const ctaRef = useRef(null);
   const statsRef = useRef(null);
   const [roleIdx, setRoleIdx] = useState(0);
-  const [ready, setReady] = useState(false);
+  const eyebrowRef = useRef(null);
   const mouseRef = useRef({ x: 0.5, y: 0.5 });
 
   // Particle canvas
@@ -109,19 +109,37 @@ export default function CinematicHero() {
     };
   }, []);
 
-  // GSAP entrance
+  // GSAP entrance — with a hard failsafe so the hero is NEVER left blank.
+  // The reveal must not depend on requestAnimationFrame (paused in background/
+  // throttled tabs) or on GSAP succeeding (can stall on mobile Safari during
+  // the heavy globe load). If anything stalls, content is forced visible.
   useEffect(() => {
+    const refs = [eyebrowRef, titleRef, subRef, ctaRef, statsRef];
+    const reveal = () => refs.forEach(r => {
+      if (r.current) { r.current.style.opacity = "1"; r.current.style.transform = "none"; r.current.style.filter = "none"; }
+    });
+
+    const reduce = typeof window !== "undefined" && window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { reveal(); return; }
+
+    // Guarantees visibility even if GSAP never runs (background tab / stalled rAF).
+    let failsafe = setTimeout(reveal, 1600);
+
     const t = setTimeout(() => {
-      setReady(true);
-      requestAnimationFrame(() => {
-        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-        if (titleRef.current) tl.fromTo(titleRef.current, { opacity: 0, y: 60, filter: "blur(16px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.6 }, 0);
+      try {
+        const tl = gsap.timeline({ defaults: { ease: "power4.out" }, onComplete: () => clearTimeout(failsafe) });
+        if (eyebrowRef.current) tl.fromTo(eyebrowRef.current, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.9 }, 0);
+        if (titleRef.current) tl.fromTo(titleRef.current, { opacity: 0, y: 60, filter: "blur(16px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.6 }, 0.1);
         if (subRef.current) tl.fromTo(subRef.current, { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.1 }, 0.4);
         if (ctaRef.current) tl.fromTo(ctaRef.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.9 }, 0.7);
         if (statsRef.current) tl.fromTo(statsRef.current, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.9 }, 0.9);
-      });
-    }, 500); // Fire quickly after mount
-    return () => clearTimeout(t);
+      } catch (e) {
+        reveal();
+      }
+    }, 400);
+
+    return () => { clearTimeout(t); clearTimeout(failsafe); };
   }, []);
 
   useEffect(() => {
@@ -237,7 +255,7 @@ export default function CinematicHero() {
         maxWidth: "min(640px, 58vw)", margin: "0",
         left: "clamp(1.5rem, 6vw, 80px)",
       }}>
-        <p className="hero-eyebrow" style={{ opacity: 0 }} ref={el => { if (titleRef.current === null) titleRef.current = el; }}>
+        <p className="hero-eyebrow" style={{ opacity: 0 }} ref={eyebrowRef}>
           Institutional Capital Strategy
         </p>
 
