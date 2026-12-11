@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { supabase } from "../lib/supabaseClient";
 
 // ── DEMO DATA ────────────────────────────────────────────────────────────────
 const DEMO_USER = { email: "cottrell@kaizencapitalgrp.com", password: "KCG2026", name: "Cottrell" };
@@ -185,7 +186,27 @@ function LoginPage({ onLogin }) {
   const [applyInterest, setApplyInterest] = useState("");
   const [applyDone, setApplyDone] = useState(false);
 
-  const handleLogin = () => {
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    setError("");
+
+    // Real auth once the Kaizen Supabase project is connected (env vars set).
+    if (supabase) {
+      setLoading(true);
+      const { data, error: authErr } = await supabase.auth.signInWithPassword({ email, password });
+      setLoading(false);
+      if (authErr) {
+        if (email) sendToTrello({ type: "Portal Login Attempt", email, name: email.split("@")[0], source: "KCG Portal" });
+        setError(authErr.message || "Invalid email or password. Please try again.");
+        return;
+      }
+      sendToTrello({ type: "Portal Login", email, name: data?.user?.user_metadata?.full_name || email.split("@")[0], source: "KCG Portal" });
+      onLogin();
+      return;
+    }
+
+    // Fallback until Supabase is connected — existing single login.
     if (email === DEMO_USER.email && password === DEMO_USER.password) {
       sendToTrello({ type: "Portal Login", email, name: DEMO_USER.name, source: "KCG Portal" });
       onLogin();
@@ -224,8 +245,8 @@ function LoginPage({ onLogin }) {
                 <label style={{ fontSize:10, fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase", color:"rgba(159,180,193,0.5)", display:"block", marginBottom:7 }}>Password</label>
                 <input type="password" className="portal-input" style={{ marginBottom:0 }} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key==="Enter" && handleLogin()} />
               </div>
-              {error && <p style={{ fontSize:11, color:"#F84F4F", textAlign:"center" }}>Invalid email or password. Please try again.</p>}
-              <button className="portal-btn-primary" style={{ marginTop:4 }} onClick={handleLogin}>Access Portal →</button>
+              {error && <p style={{ fontSize:11, color:"#F84F4F", textAlign:"center" }}>{error}</p>}
+              <button className="portal-btn-primary" style={{ marginTop:4, opacity: loading ? 0.6 : 1, pointerEvents: loading ? "none" : "auto" }} onClick={handleLogin}>{loading ? "Signing in…" : "Access Portal →"}</button>
               <p style={{ fontSize:11, color:"rgba(255,255,255,0.2)", textAlign:"center" }}>
                 Contact support if you need access
               </p>

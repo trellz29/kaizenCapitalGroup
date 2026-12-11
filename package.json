@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
+    "@supabase/supabase-js": "^2.48.1",
     "@react-three/fiber": "^9.6.1",
     "@studio-freight/lenis": "^1.0.42",
     "framer-motion": "^12.40.0",
