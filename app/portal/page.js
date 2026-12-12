@@ -219,6 +219,7 @@ function LoginPage({ onLogin }) {
   return (
     <main style={{ minHeight:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"40px 24px", background:"#02040a", position:"relative" }}>
       <div style={{ position:"fixed", inset:0, background:"radial-gradient(ellipse 60% 60% at 50% 40%, rgba(12,26,48,0.7) 0%, #02040a 70%)", pointerEvents:"none" }}/>
+      <Link href="/" style={{ position:"fixed", top:24, left:24, zIndex:2, display:"inline-flex", alignItems:"center", gap:8, padding:"9px 16px", borderRadius:100, border:"1px solid rgba(255,255,255,0.12)", background:"rgba(255,255,255,0.04)", color:"rgba(255,255,255,0.7)", fontSize:12.5, fontWeight:600, textDecoration:"none", backdropFilter:"blur(8px)" }}>← Back to site</Link>
       <div style={{ position:"relative", zIndex:1, width:"100%", maxWidth:420 }}>
         <div style={{ textAlign:"center", marginBottom:40 }}>
           <div style={{ width:52, height:52, borderRadius:"50%", background:"linear-gradient(135deg,#9FB4C1,#0C1A30,#C9D8E2)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, fontWeight:900, color:"#fff", margin:"0 auto 14px" }}>KCG</div>
